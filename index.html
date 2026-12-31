@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>代码词多邻国 · 60核心词闯关地图</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #F7F7F7;
+      --card: #FFFFFF;
+      --border: #E5E5E5;
+      --foreground: #3C3C3C;
+      --muted-foreground: #777777;
+    }
+    html.dark {
+      --background: #131F24;
+      --card: #1B2B32;
+      --border: #37464F;
+      --foreground: #F1F7FB;
+      --muted-foreground: #9FB1BC;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    }
+
+    /* Authentic Duolingo 3D Lip Buttons */
+    .duo-btn {
+      transition: transform 0.08s ease, filter 0.14s ease, box-shadow 0.08s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .duo-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 0 0 0 var(--lip, rgba(0,0,0,0.25)) !important;
+    }
+    .duo-green {
+      background: #58CC02;
+      color: #ffffff;
+      --lip: #46A302;
+      box-shadow: 0 4px 0 0 #46A302;
+    }
+    .duo-green:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .duo-blue {
+      background: #1CB0F6;
+      color: #ffffff;
+      --lip: #1899D6;
+      box-shadow: 0 4px 0 0 #1899D6;
+    }
+    .duo-blue:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .duo-red {
+      background: #FF4B4B;
+      color: #ffffff;
+      --lip: #EA2B2B;
+      box-shadow: 0 4px 0 0 #EA2B2B;
+    }
+    .duo-red:hover:not(:disabled) { filter: brightness(1.06); }
+
+    .duo-card-btn {
+      background: var(--card);
+      color: var(--foreground);
+      border: 2px solid var(--border);
+      --lip: var(--border);
+      box-shadow: 0 4px 0 0 var(--border);
+    }
+    .duo-card-btn:hover:not(:disabled) { border-color: #1CB0F6; }
+    .duo-card-selected {
+      background: rgba(28, 176, 246, 0.14) !important;
+      border-color: #1CB0F6 !important;
+      box-shadow: 0 4px 0 0 #1899D6 !important;
+      color: #1CB0F6 !important;
+    }
+    .duo-card-correct {
+      background: rgba(88, 204, 2, 0.16) !important;
+      border-color: #58CC02 !important;
+      box-shadow: 0 4px 0 0 #46A302 !important;
+    }
+    .duo-card-wrong {
+      background: rgba(255, 75, 75, 0.16) !important;
+      border-color: #FF4B4B !important;
+      box-shadow: 0 4px 0 0 #EA2B2B !important;
+    }
+
+    /* Stepping Stone Circular Path Node */
+    .path-node {
+      width: 72px;
+      height: 66px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      position: relative;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.14s ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .path-node:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 1px 0 0 var(--node-lip) !important;
+    }
+    .path-node:hover:not(:disabled) { filter: brightness(1.06); }
+
+    @keyframes floatBounce {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float { animation: floatBounce 1.8s ease-in-out infinite; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.35s ease; }
+
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(28, 176, 246, 0.5), 0 4px 0 0 #1899D6; }
+      75% { box-shadow: 0 0 0 12px rgba(28, 176, 246, 0), 0 4px 0 0 #1899D6; }
+      100% { box-shadow: 0 0 0 0 rgba(28, 176, 246, 0), 0 4px 0 0 #1899D6; }
+    }
+    .speaking-pulse { animation: pulseRing 0.85s ease-out; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 transition-colors duration-200">
+
+  <!-- ==================== VIEW 1: DUOLINGO PATH MAP ==================== -->
+  <div id="view-map" class="max-w-2xl mx-auto px-3 sm:px-5 pb-16">
+    <header class="sticky top-0 z-20 bg-[var(--background)]/95 backdrop-blur border-b-2 border-[var(--border)] py-3 mb-5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0" style="background:#58CC02; box-shadow:0 3px 0 0 #46A302;">
+            <svg width="28" height="28" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+              <ellipse cx="18" cy="20" rx="13" ry="12" fill="#7CE02B"/>
+              <circle cx="13" cy="16" r="5" fill="#FFFFFF"/>
+              <circle cx="23" cy="16" r="5" fill="#FFFFFF"/>
+              <circle cx="14" cy="16" r="2.4" fill="#1F2937"/>
+              <circle cx="24" cy="16" r="2.4" fill="#1F2937"/>
+              <circle cx="14.8" cy="15.2" r="0.8" fill="#FFFFFF"/>
+              <circle cx="24.8" cy="15.2" r="0.8" fill="#FFFFFF"/>
+              <path d="M15.5 21.5L18 24.5L20.5 21.5H15.5Z" fill="#FF9600"/>
+              <path d="M8 9L13 12L10 14L8 9Z" fill="#58CC02"/>
+              <path d="M28 9L23 12L26 14L28 9Z" fill="#58CC02"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-black tracking-tight truncate">代码词多邻国</h1>
+            <p class="text-xs text-[var(--muted-foreground)] truncate">60 核心词 · 听音拆拍闯关</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-xs font-extrabold shrink-0">
+          <div class="px-2 py-1.5 rounded-xl flex items-center gap-1 bg-[var(--card)] border-2 border-[var(--border)]" style="color:#FF9600;" title="连对纪录">
+            <span>🔥</span><span id="hud-streak">0</span>
+          </div>
+          <div class="px-2 py-1.5 rounded-xl flex items-center gap-1 bg-[var(--card)] border-2 border-[var(--border)]" style="color:#1CB0F6;" title="已掌握词数">
+            <span>💎</span><span id="hud-xp">0/60</span>
+          </div>
+          <button onclick="refillHearts()" class="px-2 py-1.5 rounded-xl flex items-center gap-1 bg-[var(--card)] border-2 border-[var(--border)] hover:border-[#FF4B4B] transition" style="color:#FF4B4B;" title="红心生命（点我免费补满）">
+            <span>❤️</span><span id="hud-hearts">5</span>
+          </button>
+          <button id="btn-theme" onclick="toggleTheme()" class="px-2 py-1.5 rounded-xl bg-[var(--card)] border-2 border-[var(--border)] hover:border-[#1CB0F6] transition" title="日间/夜间护眼切换">
+            🌙
+          </button>
+          <button id="btn-slow-map" onclick="toggleSlow()" class="px-2 py-1.5 rounded-xl bg-[var(--card)] border-2 border-[var(--border)] hover:border-[#1CB0F6] transition" title="切换语速">
+            🐢
+          </button>
+          <button id="btn-sfx-map" onclick="toggleSfx()" class="hidden sm:inline-flex px-2 py-1.5 rounded-xl bg-[var(--card)] border-2 border-[var(--border)] hover:border-[#58CC02] transition" title="开关音效">
+            🔔
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3 flex items-center gap-2.5">
+        <span class="text-xs font-bold text-[var(--muted-foreground)] shrink-0">总进度</span>
+        <div class="flex-1 h-3 rounded-full overflow-hidden p-0.5" style="background: rgba(128,128,128,0.18);">
+          <div id="overall-bar" class="h-full rounded-full transition-all duration-300 relative" style="width: 4%; background: linear-gradient(90deg, #58CC02, #7BE028);">
+            <div class="absolute inset-x-1.5 top-0.5 h-1 rounded-full" style="background: rgba(255,255,255,0.35);"></div>
+          </div>
+        </div>
+        <span id="overall-pct" class="text-xs font-black tabular-nums shrink-0" style="color:#58CC02;">0%</span>
+      </div>
+    </header>
+
+    <main id="units-container" class="space-y-10"></main>
+  </div>
+
+  <!-- ==================== VIEW 2: FULL-FOCUS LESSON ==================== -->
+  <div id="view-lesson" class="hidden min-h-screen flex flex-col justify-between bg-[var(--background)]">
+    <div class="max-w-2xl w-full mx-auto px-4 pt-4 pb-2 flex items-center gap-3">
+      <button onclick="exitLesson()" class="w-9 h-9 rounded-xl border-2 border-[var(--border)] bg-[var(--card)] flex items-center justify-center text-sm font-black text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition" title="退出返回地图">
+        ✕
+      </button>
+      <div class="flex-1 h-4 rounded-full overflow-hidden p-0.5" style="background: rgba(128,128,128,0.2);">
+        <div id="lesson-bar" class="h-full rounded-full transition-all duration-300 relative" style="width: 10%; background: linear-gradient(90deg, #58CC02, #7BE028);">
+          <div class="absolute inset-x-2 top-0.5 h-1 rounded-full" style="background: rgba(255,255,255,0.38);"></div>
+        </div>
+      </div>
+      <div id="lesson-hearts-wrap" class="flex items-center gap-1 font-black text-sm shrink-0" style="color:#FF4B4B;">
+        <span>❤️</span><span id="lesson-hearts">5</span>
+      </div>
+    </div>
+
+    <div id="lesson-stage" class="max-w-2xl w-full mx-auto px-4 py-4 flex-1 flex flex-col justify-center"></div>
+
+    <div id="lesson-footer" class="border-t-2 border-[var(--border)] bg-[var(--card)] transition-colors duration-200">
+      <div id="lesson-footer-inner" class="max-w-2xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: UNIT WORDBOOK ==================== -->
+  <div id="modal-book" class="hidden fixed inset-0 z-40 flex items-end sm:items-center justify-center p-0 sm:p-4" style="background: rgba(0,0,0,0.55);">
+    <div class="bg-[var(--card)] border-2 border-[var(--border)] rounded-t-3xl sm:rounded-3xl w-full max-w-xl max-h-[85vh] flex flex-col overflow-hidden animate-pop">
+      <div id="book-header" class="px-5 py-4 flex items-center justify-between gap-3 text-white">
+        <div>
+          <h2 id="book-title" class="text-base font-black"></h2>
+          <p id="book-sub" class="text-xs opacity-90"></p>
+        </div>
+        <button onclick="closeBook()" class="w-8 h-8 rounded-xl flex items-center justify-center font-black" style="background: rgba(0,0,0,0.2);">✕</button>
+      </div>
+      <div id="book-list" class="p-4 overflow-y-auto space-y-2.5"></div>
+    </div>
+  </div>
+
+  <script>
+    const UNITS = [
+      {
+        id: 0,
+        badge: "第 1 单元",
+        title: "数据盒子与文本清洗",
+        sub: "Python 读写清洗天天见 · 10 词",
+        color: "#58CC02",
+        lip: "#46A302",
+        icon: "📦",
+        words: [
+          { w: "list", syl: ["list"], ipa: "/lɪst/ · 里-斯-特（短促 i，别拼成 lest）", cn: "列表（方括号 [] 排成一队的清单）", ex: 'return {"list": result}' },
+          { w: "dict", syl: ["dict"], ipa: "/dɪkt/ · 迪-克-特", cn: "字典（大括号 {} 标签配内容的快递盒）", ex: "def main(text: str) -> dict:" },
+          { w: "string", syl: ["string"], ipa: "/strɪŋ/ · 斯-特-润", cn: "字符串/纯文字（必须加引号）", ex: "Output count must be a string" },
+          { w: "number", syl: ["num", "ber"], ipa: "/ˈnʌm.bər/ · 囊-本（2拍）", cn: "数字类型（不加引号才能算加减）", ex: "count 输出变量类型选 Number" },
+          { w: "count", syl: ["count"], ipa: "/kaʊnt/ · 康-特", cn: "计数 / 总条数", ex: '"count": len(result)' },
+          { w: "item", syl: ["i", "tem"], ipa: "/ˈaɪ.təm/ · 爱-腾（2拍）", cn: "列表里当前拿出来的那一项", ex: "迭代节点里引用 item（当前那1条评价）" },
+          { w: "clean", syl: ["clean"], ipa: "/kliːn/ · 克-林（长音 i:）", cn: "清洗干净的（文本/数据）", ex: "clean = line.strip()" },
+          { w: "strip", syl: ["strip"], ipa: "/strɪp/ · 斯-特-瑞普", cn: "扒掉首尾多余空格和换行", ex: "loop_item[2].strip() 是空值" },
+          { w: "split", syl: ["split"], ipa: "/splɪt/ · 斯-普-里特", cn: "切分 / 劈开（把大段文字切成多行）", ex: "lines = text.splitlines()" },
+          { w: "result", syl: ["re", "sult"], ipa: "/rɪˈzʌlt/ · 瑞-早特（2拍）", cn: "加工完的结果", ex: "result.append(clean)" }
+        ]
+      },
+      {
+        id: 1,
+        badge: "第 2 单元",
+        title: "流程分支与开关函数",
+        sub: "Dify 分支节点 & 影刀循环 · 10 词",
+        color: "#1CB0F6",
+        lip: "#1899D6",
+        icon: "🔀",
+        words: [
+          { w: "if", syl: ["if"], ipa: "/ɪf/ · 衣-夫", cn: "如果（满足条件就走这里）", ex: "if len(valid_chars) >= 1:" },
+          { w: "else", syl: ["else"], ipa: "/els/ · 艾尔-斯", cn: "否则 / 兜底（剩下的全归我）", ex: "ELSE 分支接人工客服兜底" },
+          { w: "for", syl: ["for"], ipa: "/fɔːr/ · 佛", cn: "循环挨个拿（搭配 in 使用）", ex: "for line in lines:" },
+          { w: "def", syl: ["def"], ipa: "/def/ · 戴-夫（define 缩写）", cn: "定义一个小加工厂（函数）", ex: "def main(text: str):" },
+          { w: "main", syl: ["main"], ipa: "/meɪn/ · 妹-恩", cn: "主入口（Dify 代码节点默认大门）", ex: "main() got an unexpected..." },
+          { w: "return", syl: ["re", "turn"], ipa: "/rɪˈtɜːrn/ · 瑞-腾（2拍）", cn: "把加工成品交出来", ex: 'return {"cheng_shi": cheng_shi}' },
+          { w: "true", syl: ["true"], ipa: "/truː/ · 处", cn: "真 / 开启（开关打开）", ex: "思考模式 True（开启）" },
+          { w: "false", syl: ["false"], ipa: "/fɔːls/ · 佛-斯", cn: "假 / 关闭（开关关掉）", ex: "ensure_ascii=False（保留中文不转码）" },
+          { w: "none", syl: ["none"], ipa: "/nʌn/ · 囊", cn: "空值 / 啥也没有", ex: "'error': None（没有报错）" },
+          { w: "empty", syl: ["emp", "ty"], ipa: "/ˈemp.ti/ · 恩普-提（2拍）", cn: "空的（空行、空文本框）", ex: "检查字段是否为 empty" }
+        ]
+      },
+      {
+        id: 2,
+        badge: "第 3 单元",
+        title: "HTTP 接口与 API 联动",
+        sub: "影刀调 Dify / 飞书机器人必背 · 10 词",
+        color: "#CE82FF",
+        lip: "#A55EEA",
+        icon: "🌐",
+        words: [
+          { w: "get", syl: ["get"], ipa: "/ɡet/ · 盖-特", cn: "查数据 / 取货（不带大包裹）", ex: "GET 请求免 Key 测试接口" },
+          { w: "post", syl: ["post"], ipa: "/pəʊst/ · 坡-斯特（邮局寄信）", cn: "寄数据 / 提交（调大模型、发飞书通知）", ex: "使用 POST 方法请求 workflows/run" },
+          { w: "headers", syl: ["hea", "ders"], ipa: "/ˈhed.ərz/ · 黑-德斯（head头+ers）", cn: "请求协议头（专门放 API Key 门禁卡）", ex: "Headers 里放 Authorization: Bearer" },
+          { w: "body", syl: ["bo", "dy"], ipa: "/ˈbɒd.i/ · 巴-迪（身体）", cn: "请求协议体（装要寄出去的 JSON 包裹）", ex: "raw_body 接收 HTTP 返回的包裹" },
+          { w: "raw", syl: ["raw"], ipa: "/rɔː/ · 若（生肉，别拼成 rew）", cn: "原始未加工的（刚拿回来的原字符串）", ex: "def main(raw_body: str, code: int)" },
+          { w: "row", syl: ["row"], ipa: "/rəʊ/ · 柔（和 raw 读音不同！）", cn: "表格里的一横行", ex: "影刀读取 CSV 保存到 row_values" },
+          { w: "status", syl: ["sta", "tus"], ipa: "/ˈsteɪ.təs/ · 斯得-特斯（2拍）", cn: "状态（如 succeeded 成功、200 正常）", ex: "status_code=200" },
+          { w: "code", syl: ["code"], ipa: "/kəʊd/ · 扣-德", cn: "代码 / 状态码 / 商品编码", ex: "if code != 200:" },
+          { w: "response", syl: ["re", "sponse"], ipa: "/rɪˈspɒns/ · 瑞-斯庞斯（2拍）", cn: "对方服务器给你的回信/响应", ex: "保存响应结果到 http_response" },
+          { w: "content", syl: ["con", "tent"], ipa: "/ˈkɒn.tent/ · 康-腾特（2拍）", cn: "最里面的正文内容", ex: 'data["choices"][0]["message"]["content"]' }
+        ]
+      },
+      {
+        id: 3,
+        badge: "第 4 单元",
+        title: "报错红字急救包",
+        sub: "一眼看穿系统报错原因 · 10 词",
+        color: "#FF4B4B",
+        lip: "#EA2B2B",
+        icon: "🚑",
+        words: [
+          { w: "error", syl: ["er", "ror"], ipa: "/ˈer.ər/ · 艾-若（2拍）", cn: "错误 / 报错", ex: "TypeError: network error" },
+          { w: "type", syl: ["type"], ipa: "/taɪp/ · 泰-普", cn: "数据类型（文字和数字搞混就报 TypeError）", ex: "msg_type / content_type" },
+          { w: "key", syl: ["key"], ipa: "/kiː/ · 奇", cn: "钥匙（API密钥）/ 字典里的标签名", ex: "KeyError: 'json_instance'（找不到标签）" },
+          { w: "value", syl: ["va", "lue"], ipa: "/ˈvæl.juː/ · 歪-溜（2拍）", cn: "具体的值（标签右边装的数据）", ex: "row_values（每一行的值）" },
+          { w: "argument", syl: ["ar", "gu", "ment"], ipa: "/ˈɑːr.ɡju.mənt/ · 阿-ギュ-门特（3拍）", cn: "传给函数的参数（进货口的原料名）", ex: "unexpected keyword argument 'ping_jia'" },
+          { w: "unexpected", syl: ["un", "ex", "pec", "ted"], ipa: "/ˌʌn.ɪkˈspek.tɪd/ · 昂-伊克-斯派克-提德", cn: "意料之外的 / 门卫不认识的", ex: "got an unexpected keyword argument" },
+          { w: "timeout", syl: ["time", "out"], ipa: "/ˈtaɪm.aʊt/ · 太姆-奥特（时间出局）", cn: "超时（等太久断线了）", ex: "串行跑34条太慢触发 timeout" },
+          { w: "failed", syl: ["failed"], ipa: "/feɪld/ · 费欧-德", cn: "失败了", ex: "Request failed with status code 404" },
+          { w: "retry", syl: ["re", "try"], ipa: "/ˌriːˈtraɪ/ · 瑞-踹（再试一次）", cn: "失败自动重试", ex: "开启 3 次 retry 防网络抖动" },
+          { w: "credits", syl: ["cre", "dits"], ipa: "/ˈkred.ɪts/ · 克瑞-迪茨（2拍）", cn: "额度 / 积分余额", ex: "Insufficient credits remaining（额度用光）" }
+        ]
+      },
+      {
+        id: 4,
+        badge: "第 5 单元",
+        title: "SQL 电商对账词典",
+        sub: "面试算毛利、查重单必考 · 10 词",
+        color: "#FF9600",
+        lip: "#E07B00",
+        icon: "📊",
+        words: [
+          { w: "select", syl: ["se", "lect"], ipa: "/sɪˈlekt/ · 瑟-莱克特（2拍）", cn: "挑出哪几列给我看", ex: "SELECT order_id, pay_amount" },
+          { w: "from", syl: ["from"], ipa: "/frɒm/ · 夫-若姆", cn: "从哪张表里找", ex: "FROM orders" },
+          { w: "where", syl: ["where"], ipa: "/weər/ · 歪-儿", cn: "筛选条件漏斗（先筛行）", ex: "WHERE status = 'refunded'" },
+          { w: "join", syl: ["join"], ipa: "/dʒɔɪn/ · 卓-因", cn: "把两张表拼起来核对（像 VLOOKUP）", ex: "LEFT JOIN products ON ..." },
+          { w: "left", syl: ["left"], ipa: "/left/ · 莱-夫特", cn: "左边的（LEFT JOIN 保住左表所有订单不丢）", ex: "orders LEFT JOIN products" },
+          { w: "group", syl: ["group"], ipa: "/ɡruːp/ · 格-入普", cn: "按类别分组汇总（像数据透视表）", ex: "GROUP BY shop_name" },
+          { w: "order", syl: ["or", "der"], ipa: "/ˈɔːr.dər/ · 奥-德（2拍）", cn: "电商订单 / 按大小排序（ORDER BY）", ex: "order_id（订单号）/ ORDER BY" },
+          { w: "sum", syl: ["sum"], ipa: "/sʌm/ · 萨-姆", cn: "求和（算总GMV、总退款）", ex: "SUM(pay_amount)" },
+          { w: "having", syl: ["ha", "ving"], ipa: "/ˈhæv.ɪŋ/ · 嗨-颖（2拍）", cn: "分组汇总完再筛一次（如查重复单、低毛利店）", ex: "HAVING COUNT(*) > 1" },
+          { w: "limit", syl: ["li", "mit"], ipa: "/ˈlɪm.ɪt/ · 里-米特（2拍）", cn: "限制最多取前几条 / 长度上限", ex: "ORDER BY 差评数 DESC LIMIT 5" }
+        ]
+      },
+      {
+        id: 5,
+        badge: "第 6 单元",
+        title: "Docker 部署与 GitHub",
+        sub: "私有化排障与上传作品集 · 10 词",
+        color: "#00C2A8",
+        lip: "#009E88",
+        icon: "🐳",
+        words: [
+          { w: "docker", syl: ["doc", "ker"], ipa: "/ˈdɒk.ər/ · 刀-客（码头搬运工）", cn: "集装箱部署工具（一键打包运行环境）", ex: "docker compose up -d" },
+          { w: "compose", syl: ["com", "pose"], ipa: "/kəmˈpəʊz/ · 肯-坡斯（2拍）", cn: "编排组合（一次启动Dify十几个容器）", ex: "docker compose ps" },
+          { w: "logs", syl: ["logs"], ipa: "/lɒɡz/ · 劳-格斯", cn: "运行日志（排障第一眼先看它！）", ex: "docker logs -f 容器名" },
+          { w: "port", syl: ["port"], ipa: "/pɔːrt/ · 坡-特（港口门牌号）", cn: "端口号（冲突就会报 Address already in use）", ex: "netstat -ano 查端口占用" },
+          { w: "env", syl: ["env"], ipa: "/env/ · 恩-夫（environment缩写）", cn: "环境变量保险箱（.env 专门放密钥密码）", ex: "复制 .env.example 为 .env" },
+          { w: "file", syl: ["file"], ipa: "/faɪl/ · fai-欧", cn: "文件", ex: "无法访问文件 File locked" },
+          { w: "path", syl: ["path"], ipa: "/pɑːθ/ · 帕-斯（小路）", cn: "文件夹路径（写完整路径防丢进安装目录）", ex: "File Path 文件路径" },
+          { w: "clone", syl: ["clone"], ipa: "/kləʊn/ · 克-隆", cn: "把 GitHub 上的开源项目整套下载下来", ex: "git clone https://github.com/..." },
+          { w: "commit", syl: ["com", "mit"], ipa: "/kəˈmɪt/ · 科-米特（2拍）", cn: "在本地拍一张版本快照存档", ex: "git commit 记录改动原因" },
+          { w: "push", syl: ["push"], ipa: "/pʊʃ/ · 扑-什（推上去）", cn: "把本地存档推到 GitHub 云端展示", ex: "git push 上传作品集" }
+        ]
+      }
+    ];
+
+    const NODE_DEFS = [
+      { key: "l1", icon: "⭐", label: "第1关 · 前5词听音", range: [0, 5], type: "mixed_learn" },
+      { key: "l2", icon: "🎧", label: "第2关 · 后5词听音", range: [5, 10], type: "mixed_learn" },
+      { key: "l3", icon: "🎯", label: "第3关 · 10词速选", range: [0, 10], type: "choice_only" },
+      { key: "boss", icon: "🏆", label: "单元宝箱 · 积木拼写", range: [0, 10], type: "spell_boss" }
+    ];
+
+    const STORAGE_KEY = "agy_code_vocab_v3";
+    let state = { mastered: [], clearedNodes: [], hearts: 5, bestStreak: 0, dark: false };
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+      if (raw.mastered) state.mastered = raw.mastered;
+      if (raw.clearedNodes) state.clearedNodes = raw.clearedNodes;
+      if (typeof raw.hearts === "number") state.hearts = raw.hearts;
+      if (typeof raw.bestStreak === "number") state.bestStreak = raw.bestStreak;
+      if (typeof raw.dark === "boolean") state.dark = raw.dark;
+    } catch (e) {}
+
+    let mastered = new Set(state.mastered);
+    let clearedNodes = new Set(state.clearedNodes);
+    let hearts = state.hearts;
+    let streak = state.bestStreak;
+    let darkMode = state.dark;
+    let slowRate = true;
+    let sfxOn = true;
+    let activeLesson = null;
+
+    function applyTheme() {
+      document.documentElement.classList.toggle("dark", darkMode);
+      const bt = document.getElementById("btn-theme");
+      if (bt) bt.textContent = darkMode ? "☀️" : "🌙";
+    }
+    function toggleTheme() {
+      darkMode = !darkMode;
+      playTone("tap");
+      applyTheme();
+      saveState();
+    }
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!sfxOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        if (type === "correct") {
+          [587.33, 880].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.085);
+            g.gain.setValueAtTime(0.14, now + i * 0.085);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.085 + 0.22);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(now + i * 0.085); osc.stop(now + i * 0.085 + 0.23);
+          });
+        } else if (type === "fanfare") {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.09);
+            g.gain.setValueAtTime(0.14, now + i * 0.09);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.28);
+            osc.connect(g); g.connect(audioCtx.destination);
+            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.29);
+          });
+        } else if (type === "wrong") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(220, now);
+          osc.frequency.linearRampToValueAtTime(150, now + 0.22);
+          g.gain.setValueAtTime(0.1, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.25);
+        } else if (type === "tap") {
+          const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(540, now);
+          g.gain.setValueAtTime(0.05, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          osc.connect(g); g.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.065);
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mastered: Array.from(mastered),
+          clearedNodes: Array.from(clearedNodes),
+          hearts,
+          bestStreak: streak,
+          dark: darkMode
+        }));
+      } catch (e) {}
+      updateHud();
+    }
+
+    function updateHud() {
+      document.getElementById("hud-streak").textContent = streak;
+      document.getElementById("hud-xp").textContent = `${mastered.size}/60`;
+      document.getElementById("hud-hearts").textContent = hearts;
+      const pct = Math.round((mastered.size / 60) * 100);
+      document.getElementById("overall-bar").style.width = Math.max(4, pct) + "%";
+      document.getElementById("overall-pct").textContent = pct + "%";
+      const lh = document.getElementById("lesson-hearts");
+      if (lh) lh.textContent = hearts;
+    }
+
+    function refillHearts() {
+      playTone("correct");
+      hearts = 5;
+      saveState();
+      if (activeLesson && activeLesson.status === "nohearts") {
+        activeLesson.status = "idle";
+        renderLessonStep(true);
+      }
+    }
+
+    function speak(text, forceSlow = null, btnId = null) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      const useSlow = forceSlow === null ? slowRate : forceSlow;
+      u.rate = useSlow ? 0.68 : 1.0;
+      window.speechSynthesis.speak(u);
+      if (btnId) {
+        const el = document.getElementById(btnId);
+        if (el) {
+          el.classList.remove("speaking-pulse");
+          void el.offsetWidth;
+          el.classList.add("speaking-pulse");
+        }
+      }
+    }
+
+    function toggleSlow() {
+      slowRate = !slowRate;
+      document.getElementById("btn-slow-map").textContent = slowRate ? "🐢" : "⚡";
+      playTone("tap");
+    }
+
+    function toggleSfx() {
+      sfxOn = !sfxOn;
+      document.getElementById("btn-sfx-map").textContent = sfxOn ? "🔔" : "🔕";
+    }
+
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+    }
+
+    function getFirstUnclearedKey() {
+      for (let u = 0; u < UNITS.length; u++) {
+        for (let n = 0; n < NODE_DEFS.length; n++) {
+          const k = `${u}-${NODE_DEFS[n].key}`;
+          if (!clearedNodes.has(k)) return k;
+        }
+      }
+      return "0-l1";
+    }
+
+    function renderMap() {
+      applyTheme();
+      updateHud();
+      const container = document.getElementById("units-container");
+      const activeKey = getFirstUnclearedKey();
+      const offsets = [0, -54, 46, 0];
+
+      container.innerHTML = UNITS.map((unit, uIdx) => {
+        const unitMastered = unit.words.filter(w => mastered.has(w.w)).length;
+        return `
+          <section class="space-y-6">
+            <div class="rounded-2xl p-4 sm:p-5 text-white flex items-center justify-between gap-3"
+              style="background:${unit.color}; box-shadow: 0 5px 0 0 ${unit.lip};">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold uppercase tracking-wider opacity-90 flex items-center gap-1.5">
+                  <span>${unit.icon}</span><span>${unit.badge}</span>
+                  <span class="px-2 py-0.5 rounded-full text-xs" style="background:rgba(0,0,0,0.18);">${unitMastered}/10 词</span>
+                </div>
+                <h2 class="text-lg sm:text-xl font-black mt-0.5 truncate">${unit.title}</h2>
+                <p class="text-xs opacity-90 mt-0.5 truncate">${unit.sub}</p>
+              </div>
+              <button onclick="openBook(${uIdx})"
+                class="duo-btn shrink-0 px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5"
+                style="background:rgba(255,255,255,0.2); border:2px solid rgba(255,255,255,0.35); --lip:rgba(0,0,0,0.2); box-shadow:0 3px 0 0 rgba(0,0,0,0.2);">
+                <span>📖</span><span>词表</span>
+              </button>
+            </div>
+
+            <div class="relative flex flex-col items-center gap-7 py-2">
+              ${NODE_DEFS.map((nd, nIdx) => {
+                const key = `${uIdx}-${nd.key}`;
+                const isDone = clearedNodes.has(key);
+                const isCurrent = key === activeKey;
+                const offset = offsets[nIdx];
+                const bg = isDone ? "#FFC800" : unit.color;
+                const lip = isDone ? "#E5A900" : unit.lip;
+
+                return `
+                  <div class="relative flex flex-col items-center" style="transform: translateX(${offset}px);">
+                    ${isCurrent ? `
+                      <div class="animate-float mb-2 px-3 py-1 rounded-xl text-xs font-black tracking-wide border-2 bg-[var(--card)] relative"
+                        style="color:${unit.color}; border-color:var(--border); box-shadow: 0 3px 0 0 var(--border);">
+                        开始闯关
+                        <div class="w-2.5 h-2.5 rotate-45 bg-[var(--card)] border-r-2 border-b-2 border-[var(--border)] absolute -bottom-1.5 left-1/2 -translate-x-1/2"></div>
+                      </div>
+                    ` : ''}
+
+                    <div class="relative">
+                      ${isCurrent ? `<div class="absolute -inset-2 rounded-full border-4 opacity-35 pointer-events-none" style="border-color:${unit.color};"></div>` : ''}
+                      <button onclick="startLesson(${uIdx}, ${nIdx})"
+                        class="path-node"
+                        style="background:${bg}; --node-lip:${lip}; box-shadow: 0 7px 0 0 ${lip};"
+                        title="${nd.label}">
+                        <span>${isDone ? "👑" : nd.icon}</span>
+                      </button>
+                    </div>
+
+                    <span class="mt-2.5 text-xs font-extrabold text-[var(--muted-foreground)]">${nd.label}</span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        `;
+      }).join("");
+    }
+
+    function openBook(uIdx) {
+      playTone("tap");
+      const unit = UNITS[uIdx];
+      document.getElementById("book-header").style.background = unit.color;
+      document.getElementById("book-title").textContent = `${unit.icon} ${unit.badge} · ${unit.title}`;
+      document.getElementById("book-sub").textContent = "点击任意单词立刻听 0.7x 慢读发音";
+      document.getElementById("book-list").innerHTML = unit.words.map(w => `
+        <button onclick="speak('${w.w}', true)" class="w-full text-left p-3.5 rounded-2xl bg-[var(--background)] border-2 border-[var(--border)] hover:border-[#1CB0F6] transition flex items-start justify-between gap-3">
+          <div class="min-w-0 space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono font-black text-base">${w.w}</span>
+              <span class="text-xs font-mono px-2 py-0.5 rounded-lg bg-[var(--card)] border border-[var(--border)]">${w.syl.join(" · ")}</span>
+              ${mastered.has(w.w) ? '<span class="text-xs font-bold" style="color:#58CC02;">✓ 已掌握</span>' : ''}
+            </div>
+            <p class="text-xs font-bold">${escapeHtml(w.cn)}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">${escapeHtml(w.ipa)}</p>
+            <code class="text-xs font-mono block break-all" style="color:#1CB0F6;">${escapeHtml(w.ex)}</code>
+          </div>
+          <span class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 text-base" style="background:rgba(28,176,246,0.14); color:#1CB0F6;">🔊</span>
+        </button>
+      `).join("");
+      document.getElementById("modal-book").classList.remove("hidden");
+    }
+    function closeBook() {
+      document.getElementById("modal-book").classList.add("hidden");
+    }
+
+    function buildSteps(unit, nd) {
+      const slice = unit.words.slice(nd.range[0], nd.range[1]);
+      const steps = [];
+      if (nd.type === "mixed_learn") {
+        slice.forEach(w => steps.push({ kind: "intro", word: w }));
+        shuffle(slice).forEach(w => steps.push({ kind: "choice", word: w, opts: makeChoiceOpts(unit.words, w) }));
+        shuffle(slice).slice(0, 3).forEach(w => steps.push({ kind: "spell", word: w }));
+      } else if (nd.type === "choice_only") {
+        shuffle(slice).forEach(w => steps.push({ kind: "choice", word: w, opts: makeChoiceOpts(unit.words, w) }));
+      } else if (nd.type === "spell_boss") {
+        shuffle(slice).forEach(w => steps.push({ kind: "spell", word: w }));
+      }
+      return steps;
+    }
+
+    function makeChoiceOpts(allWords, target) {
+      const others = shuffle(allWords.filter(x => x.w !== target.w)).slice(0, 3);
+      return shuffle([target, ...others]);
+    }
+
+    function startLesson(unitId, nodeIdx) {
+      playTone("tap");
+      if (hearts <= 0) hearts = 5;
+      const unit = UNITS[unitId];
+      const nd = NODE_DEFS[nodeIdx];
+      activeLesson = {
+        unitId,
+        nodeIdx,
+        steps: buildSteps(unit, nd),
+        pos: 0,
+        selectedIdx: null,
+        pickedBlocks: [],
+        poolBlocks: [],
+        status: "idle",
+        correctCount: 0
+      };
+      document.getElementById("view-map").classList.add("hidden");
+      document.getElementById("view-lesson").classList.remove("hidden");
+      prepareCurrentStep();
+      renderLessonStep(true);
+    }
+
+    function exitLesson() {
+      playTone("tap");
+      activeLesson = null;
+      document.getElementById("view-lesson").classList.add("hidden");
+      document.getElementById("view-map").classList.remove("hidden");
+      renderMap();
+    }
+
+    function prepareCurrentStep() {
+      const L = activeLesson;
+      if (!L || L.pos >= L.steps.length) return;
+      L.selectedIdx = null;
+      L.status = "idle";
+      const step = L.steps[L.pos];
+      if (step.kind === "spell") {
+        const distractors = ["le", "re", "ew", "aw", "in", "on", "te", "st", "er", "or"].filter(d => !step.word.syl.includes(d));
+        const raw = shuffle([...step.word.syl, ...shuffle(distractors).slice(0, Math.min(3, Math.max(2, 5 - step.word.syl.length)))]);
+        L.poolBlocks = raw.map((txt, idx) => ({ id: idx, txt, used: false }));
+        L.pickedBlocks = [];
+      }
+    }
+
+    function renderLessonStep(autoSpeak = true) {
+      const L = activeLesson;
+      if (!L) return;
+      updateHud();
+
+      const stage = document.getElementById("lesson-stage");
+      const footer = document.getElementById("lesson-footer");
+      const footerInner = document.getElementById("lesson-footer-inner");
+      const unit = UNITS[L.unitId];
+
+      if (L.status === "nohearts") {
+        stage.innerHTML = `
+          <div class="animate-pop text-center py-8 space-y-5">
+            <div class="text-6xl">💔</div>
+            <h2 class="text-2xl font-black">红心用完啦，别慌！</h2>
+            <p class="text-sm text-[var(--muted-foreground)]">刚才答错的词我已经帮你排到队尾了。点下面免费满血复活，马上把它们拿下！</p>
+          </div>
+        `;
+        footer.style.background = "var(--card)";
+        footer.style.borderColor = "var(--border)";
+        footerInner.innerHTML = `
+          <button onclick="exitLesson()" class="duo-btn duo-card-btn px-5 py-3 rounded-2xl text-sm font-extrabold">回地图</button>
+          <button onclick="refillHearts()" class="duo-btn duo-green px-7 py-3 rounded-2xl text-sm font-extrabold">❤️ 免费补满红心继续</button>
+        `;
+        return;
+      }
+
+      if (L.pos >= L.steps.length) {
+        document.getElementById("lesson-bar").style.width = "100%";
+        const nodeKey = `${L.unitId}-${NODE_DEFS[L.nodeIdx].key}`;
+        clearedNodes.add(nodeKey);
+        saveState();
+        playTone("fanfare");
+
+        stage.innerHTML = `
+          <div class="animate-pop text-center py-8 space-y-5">
+            <div class="w-24 h-24 mx-auto rounded-3xl flex items-center justify-center text-5xl" style="background:rgba(255,200,0,0.18); border:3px solid #FFC800;">
+              🏆
+            </div>
+            <div class="space-y-1">
+              <h2 class="text-2xl sm:text-3xl font-black" style="color:#FFC800;">闯关成功！</h2>
+              <p class="text-sm text-[var(--muted-foreground)]">${unit.badge} · ${NODE_DEFS[L.nodeIdx].label} 已点亮皇冠</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 max-w-xs mx-auto pt-2">
+              <div class="p-3 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)]">
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">已掌握词汇</div>
+                <div class="text-xl font-black mt-1" style="color:#1CB0F6;">💎 ${mastered.size}/60</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)]">
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">当前连对</div>
+                <div class="text-xl font-black mt-1" style="color:#FF9600;">🔥 ${streak}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        footer.style.background = "var(--card)";
+        footer.style.borderColor = "var(--border)";
+        footerInner.innerHTML = `
+          <div class="text-xs font-bold text-[var(--muted-foreground)]">声音和拼写又牢了一层！</div>
+          <button onclick="exitLesson()" class="duo-btn duo-green px-8 py-3 rounded-2xl text-sm font-extrabold">回到闯关地图 →</button>
+        `;
+        return;
+      }
+
+      const step = L.steps[L.pos];
+      const item = step.word;
+      const pct = Math.max(6, Math.round((L.pos / L.steps.length) * 100));
+      document.getElementById("lesson-bar").style.width = pct + "%";
+
+      if (step.kind === "intro") {
+        stage.innerHTML = `
+          <div class="animate-pop space-y-6">
+            <div class="flex items-center gap-2 text-xs font-black uppercase tracking-wider" style="color:${unit.color};">
+              <span class="px-2.5 py-1 rounded-lg text-white" style="background:${unit.color};">新词听读</span>
+              <span>先听声音，跟着念 2 遍再点继续</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center gap-4 bg-[var(--card)] border-2 border-[var(--border)] rounded-3xl p-5 sm:p-6">
+              <div class="flex items-center gap-3 shrink-0">
+                <button id="intro-spk" onclick="speak('${item.w}', false, 'intro-spk')" class="duo-btn duo-blue w-14 h-14 rounded-2xl flex items-center justify-center text-2xl" title="正常语速 (Space)">
+                  🔊
+                </button>
+                <button id="intro-slow" onclick="speak('${item.w}', true, 'intro-slow')" class="duo-btn duo-blue w-11 h-11 rounded-2xl flex items-center justify-center text-lg" title="0.7x 慢读">
+                  🐢
+                </button>
+              </div>
+              <div class="text-center sm:text-left min-w-0">
+                <div class="text-3xl sm:text-4xl font-black font-mono tracking-wide">${item.w}</div>
+                <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">${escapeHtml(item.ipa)}</p>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-extrabold text-[var(--muted-foreground)]">👏 拍手拆音节（点单个积木可单独听读音）：</div>
+              <div class="flex items-center gap-2 flex-wrap">
+                ${item.syl.map((s, idx) => `
+                  <button onclick="speak('${s}', true)" class="duo-btn duo-card-btn px-4 py-2 rounded-2xl font-mono text-base font-black">
+                    ${s}
+                  </button>
+                  ${idx < item.syl.length - 1 ? '<span class="font-black text-[var(--muted-foreground)]">+</span>' : ''}
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div class="p-4 rounded-2xl bg-[var(--card)] border-2" style="border-color:${unit.color};">
+                <div class="text-xs font-extrabold" style="color:${unit.color};">电商 / 工作流大白话</div>
+                <div class="text-base sm:text-lg font-black mt-1">${escapeHtml(item.cn)}</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)]">
+                <div class="text-xs font-bold text-[var(--muted-foreground)]">你见过的真实报错 / 代码：</div>
+                <code class="text-xs sm:text-sm font-mono font-bold mt-1 block break-all" style="color:#1CB0F6;">${escapeHtml(item.ex)}</code>
+              </div>
+            </div>
+          </div>
+        `;
+        renderFooter();
+        if (autoSpeak) speak(item.w, true, "intro-slow");
+        return;
+      }
+
+      if (step.kind === "choice") {
+        stage.innerHTML = `
+          <div class="animate-pop space-y-5">
+            <h2 class="text-lg sm:text-xl font-black">选出这个代码词的正确意思</h2>
+
+            <div class="flex items-center gap-3 p-4 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)]">
+              <button id="ch-spk" onclick="speak('${item.w}', false, 'ch-spk')" class="duo-btn duo-blue w-12 h-12 rounded-2xl flex items-center justify-center text-xl shrink-0">🔊</button>
+              <button id="ch-slow" onclick="speak('${item.w}', true, 'ch-slow')" class="duo-btn duo-blue w-10 h-10 rounded-2xl flex items-center justify-center text-base shrink-0">🐢</button>
+              <div class="min-w-0">
+                <div class="text-2xl sm:text-3xl font-black font-mono">${item.w}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">嘴里先读一遍，再按 1–4 选中</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3">
+              ${step.opts.map((o, idx) => {
+                let cls = "duo-btn duo-card-btn";
+                if (L.status === "idle" && L.selectedIdx === idx) cls += " duo-card-selected";
+                if (L.status !== "idle") {
+                  if (o.w === item.w) cls += " duo-card-correct";
+                  else if (idx === L.selectedIdx) cls += " duo-card-wrong";
+                }
+                return `
+                  <button onclick="selectChoice(${idx})" ${L.status !== "idle" ? "disabled" : ""}
+                    class="${cls} text-left p-3.5 rounded-2xl flex items-center gap-3 text-sm font-bold">
+                    <span class="w-7 h-7 rounded-lg border-2 border-[var(--border)] flex items-center justify-center font-mono text-xs shrink-0">${idx + 1}</span>
+                    <span>${escapeHtml(o.cn)}</span>
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+        renderFooter();
+        if (autoSpeak) speak(item.w, slowRate, "ch-spk");
+        return;
+      }
+
+      if (step.kind === "spell") {
+        const currentTyped = L.pickedBlocks.map(b => b.txt).join("");
+        stage.innerHTML = `
+          <div class="animate-pop space-y-5">
+            <h2 class="text-lg sm:text-xl font-black">听读音，把单词拼出来</h2>
+
+            <div class="flex items-start gap-3 p-4 rounded-2xl bg-[var(--card)] border-2 border-[var(--border)]">
+              <div class="flex flex-col gap-2 shrink-0">
+                <button id="sp-spk" onclick="speak('${item.w}', false, 'sp-spk')" class="duo-btn duo-blue w-12 h-12 rounded-2xl flex items-center justify-center text-xl">🔊</button>
+                <button id="sp-slow" onclick="speak('${item.w}', true, 'sp-slow')" class="duo-btn duo-blue w-12 h-9 rounded-xl flex items-center justify-center text-sm">🐢 慢</button>
+              </div>
+              <div class="min-w-0">
+                <p class="text-base sm:text-lg font-black">${escapeHtml(item.cn)}</p>
+                <p class="text-xs text-[var(--muted-foreground)] mt-1">拍子提示：<b>${escapeHtml(item.ipa.split("·")[1] || "听左边发音")}</b>（共 ${item.w.length} 字母）</p>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-bold text-[var(--muted-foreground)]">
+                <span>点下方音节积木，或直接敲键盘盲打：</span>
+                <button onclick="clearSpell()" ${L.status !== "idle" ? "disabled" : ""} class="underline hover:text-[#1CB0F6]">清空</button>
+              </div>
+              <div class="min-h-[56px] p-2.5 rounded-2xl bg-[var(--card)] border-2 border-dashed border-[var(--border)] flex flex-wrap items-center gap-2">
+                ${L.pickedBlocks.map((b, i) => `
+                  <button onclick="unpickBlock(${i})" ${L.status !== "idle" ? "disabled" : ""} class="duo-btn duo-blue px-3.5 py-1.5 rounded-xl font-mono text-sm font-black">
+                    ${b.txt} ✕
+                  </button>
+                `).join("")}
+                <input id="spell-input" type="text" autocomplete="off" spellcheck="false"
+                  value="${escapeHtml(currentTyped)}"
+                  ${L.status !== "idle" ? "disabled" : ""}
+                  oninput="onSpellTyping()"
+                  placeholder="${L.pickedBlocks.length ? '' : '点下面积木，或直接键盘输入...'}"
+                  class="flex-1 min-w-[140px] bg-transparent outline-none font-mono text-base sm:text-lg font-black px-2" />
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-2">
+                ${L.poolBlocks.map((b, idx) => `
+                  <button onclick="pickBlock(${idx})" ${b.used || L.status !== "idle" ? "disabled" : ""}
+                    class="duo-btn duo-card-btn px-4 py-2 rounded-2xl font-mono text-sm sm:text-base font-black disabled:opacity-25">
+                    ${b.txt}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          </div>
+        `;
+        renderFooter();
+        if (autoSpeak && L.pickedBlocks.length === 0) speak(item.w, true, "sp-slow");
+      }
+    }
+
+    function renderFooter() {
+      const L = activeLesson;
+      const step = L.steps[L.pos];
+      const item = step.word;
+      const footer = document.getElementById("lesson-footer");
+      const inner = document.getElementById("lesson-footer-inner");
+
+      if (step.kind === "intro") {
+        footer.style.background = "var(--card)";
+        footer.style.borderColor = "var(--border)";
+        inner.innerHTML = `
+          <span class="hidden sm:inline text-xs font-bold text-[var(--muted-foreground)]">按 <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] font-mono">Space</kbd> 重听 · <kbd class="px-1.5 py-0.5 rounded border border-[var(--border)] font-mono">Enter</kbd> 下一步</span>
+          <button onclick="advanceLesson()" class="duo-btn duo-green px-8 py-3 rounded-2xl text-sm font-black w-full sm:w-auto">会读了，继续 →</button>
+        `;
+        return;
+      }
+
+      if (L.status === "idle") {
+        footer.style.background = "var(--card)";
+        footer.style.borderColor = "var(--border)";
+        const ready = step.kind === "choice" ? L.selectedIdx !== null : true;
+        inner.innerHTML = `
+          <button onclick="skipToTail()" class="duo-btn duo-card-btn px-4 py-2.5 rounded-2xl text-xs font-extrabold">先跳过</button>
+          <button id="btn-check" onclick="checkCurrent()" ${ready ? "" : "disabled"}
+            class="duo-btn duo-green px-8 py-3 rounded-2xl text-sm font-black disabled:opacity-40 flex-1 sm:flex-none">
+            检查答案
+          </button>
+        `;
+        return;
+      }
+
+      if (L.status === "correct") {
+        footer.style.background = "rgba(88, 204, 2, 0.16)";
+        footer.style.borderColor = "#58CC02";
+        inner.innerHTML = `
+          <div class="animate-pop space-y-0.5">
+            <div class="text-base font-black flex items-center gap-1.5" style="color:#46A302;">
+              <span>🎉</span><span>太棒了！${item.w}（${item.syl.join(" · ")}）</span>
+            </div>
+            <div class="text-xs font-mono text-[var(--foreground)]">${escapeHtml(item.ex)}</div>
+          </div>
+          <button onclick="advanceLesson()" class="duo-btn duo-green px-8 py-3 rounded-2xl text-sm font-black w-full sm:w-auto">继续 →</button>
+        `;
+        return;
+      }
+
+      if (L.status === "wrong") {
+        footer.style.background = "rgba(255, 75, 75, 0.15)";
+        footer.style.borderColor = "#FF4B4B";
+        inner.innerHTML = `
+          <div class="animate-pop space-y-0.5">
+            <div class="text-sm sm:text-base font-black" style="color:#EA2B2B;">
+              💡 正确答案：${item.w}（${item.syl.join(" · ")}）= ${escapeHtml(item.cn)}
+            </div>
+            <div class="text-xs text-[var(--muted-foreground)]">扣 1 颗红心，已排到本关队尾待会重考！</div>
+          </div>
+          <button onclick="advanceLesson()" class="duo-btn duo-red px-8 py-3 rounded-2xl text-sm font-black w-full sm:w-auto">记住了，继续 →</button>
+        `;
+      }
+    }
+
+    function selectChoice(idx) {
+      if (!activeLesson || activeLesson.status !== "idle") return;
+      playTone("tap");
+      activeLesson.selectedIdx = idx;
+      renderLessonStep(false);
+    }
+
+    function pickBlock(idx) {
+      const L = activeLesson;
+      if (!L || L.status !== "idle" || L.poolBlocks[idx].used) return;
+      playTone("tap");
+      L.poolBlocks[idx].used = true;
+      L.pickedBlocks.push(L.poolBlocks[idx]);
+      renderLessonStep(false);
+    }
+
+    function unpickBlock(pickedIdx) {
+      const L = activeLesson;
+      if (!L || L.status !== "idle") return;
+      playTone("tap");
+      const b = L.pickedBlocks.splice(pickedIdx, 1)[0];
+      const orig = L.poolBlocks.find(x => x.id === b.id);
+      if (orig) orig.used = false;
+      renderLessonStep(false);
+    }
+
+    function onSpellTyping() {
+      const L = activeLesson;
+      if (!L) return;
+      L.pickedBlocks = [];
+      L.poolBlocks.forEach(b => b.used = false);
+    }
+
+    function clearSpell() {
+      const L = activeLesson;
+      if (!L || L.status !== "idle") return;
+      playTone("tap");
+      L.pickedBlocks = [];
+      L.poolBlocks.forEach(b => b.used = false);
+      renderLessonStep(false);
+    }
+
+    function skipToTail() {
+      const L = activeLesson;
+      if (!L || L.status !== "idle") return;
+      playTone("tap");
+      const cur = L.steps[L.pos];
+      L.steps.push(cur);
+      L.pos++;
+      prepareCurrentStep();
+      renderLessonStep(true);
+    }
+
+    function checkCurrent() {
+      const L = activeLesson;
+      if (!L || L.status !== "idle") return;
+      const step = L.steps[L.pos];
+      const item = step.word;
+      let isRight = false;
+
+      if (step.kind === "choice") {
+        if (L.selectedIdx === null) return;
+        isRight = step.opts[L.selectedIdx].w === item.w;
+      } else if (step.kind === "spell") {
+        const inp = document.getElementById("spell-input");
+        const val = inp ? inp.value.trim().toLowerCase() : "";
+        if (!val) return;
+        isRight = val === item.w.toLowerCase();
+      }
+
+      if (isRight) {
+        L.status = "correct";
+        L.correctCount++;
+        streak++;
+        mastered.add(item.w);
+        playTone("correct");
+      } else {
+        L.status = "wrong";
+        streak = 0;
+        hearts = Math.max(0, hearts - 1);
+        L.steps.push({ ...step, opts: step.kind === "choice" ? makeChoiceOpts(UNITS[L.unitId].words, item) : undefined });
+        playTone("wrong");
+        const hw = document.getElementById("lesson-hearts-wrap");
+        if (hw) { hw.classList.remove("animate-shake"); void hw.offsetWidth; hw.classList.add("animate-shake"); }
+      }
+      speak(item.w, false);
+      saveState();
+      renderLessonStep(false);
+    }
+
+    function advanceLesson() {
+      const L = activeLesson;
+      if (!L) return;
+      const step = L.steps[L.pos];
+      if (step && step.kind === "intro") {
+        mastered.add(step.word.w);
+        saveState();
+      }
+      if (hearts <= 0) {
+        L.status = "nohearts";
+        renderLessonStep(false);
+        return;
+      }
+      playTone("tap");
+      L.pos++;
+      prepareCurrentStep();
+      renderLessonStep(true);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (!activeLesson) return;
+      const isInput = document.activeElement && document.activeElement.id === "spell-input";
+      const step = activeLesson.steps[activeLesson.pos];
+      if (!step) return;
+
+      if (e.code === "Space" && !isInput) {
+        e.preventDefault();
+        speak(step.word.w, slowRate);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        if (step.kind === "intro" || activeLesson.status === "correct" || activeLesson.status === "wrong") {
+          advanceLesson();
+        } else if (activeLesson.status === "idle") {
+          checkCurrent();
+        }
+      } else if (step.kind === "choice" && activeLesson.status === "idle" && ["1","2","3","4"].includes(e.key)) {
+        selectChoice(Number(e.key) - 1);
+      }
+    });
+
+    renderMap();
+  </script>
+</body>
+</html>
