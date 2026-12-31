@@ -401,10 +401,14 @@
     }
 
     let audioCtx = null;
+    const wordAudio = new Audio();
+    wordAudio.preload = "auto";
+
     function playTone(type) {
       if (!sfxOn) return;
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
         const now = audioCtx.currentTime;
         if (type === "correct") {
           [587.33, 880].forEach((freq, i) => {
@@ -481,14 +485,19 @@
       }
     }
 
-    function speak(text, forceSlow = null, btnId = null) {
+    function fallbackSpeak(text, useSlow) {
       if (!("speechSynthesis" in window)) return;
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang = "en-US";
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = useSlow ? 0.68 : 1.0;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function speak(text, forceSlow = null, btnId = null) {
       const useSlow = forceSlow === null ? slowRate : forceSlow;
-      u.rate = useSlow ? 0.68 : 1.0;
-      window.speechSynthesis.speak(u);
       if (btnId) {
         const el = document.getElementById(btnId);
         if (el) {
@@ -496,6 +505,19 @@
           void el.offsetWidth;
           el.classList.add("speaking-pulse");
         }
+      }
+      // Primary: real MP3 pronunciation (works on WeChat, iOS Safari & Android phones)
+      try {
+        wordAudio.pause();
+        wordAudio.currentTime = 0;
+        wordAudio.src = "https://dict.youdao.com/dictvoice?audio=" + encodeURIComponent(text) + "&type=2";
+        wordAudio.playbackRate = useSlow ? 0.75 : 1.0;
+        const p = wordAudio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => fallbackSpeak(text, useSlow));
+        }
+      } catch (e) {
+        fallbackSpeak(text, useSlow);
       }
     }
 
